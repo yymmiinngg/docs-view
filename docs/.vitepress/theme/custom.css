@@ -28,14 +28,50 @@
 
 /* ---------- 3. 导航栏 ---------- */
 @media (min-width: 960px) {
+  /* 注意：SSR 输出的 .VPNavBar 上没有 has-sidebar 类，要等客户端 hydration 才补上。
+     这里的选择器刻意不依赖该类，否则首帧按 0 内边距渲染、hydration 后整体位移。
+     站点所有页面共用同一份侧边栏，因此可安全按「有侧边栏」处理。 */
+
   /* 左侧标题区铺与侧边栏同宽同色的底，避免缩放时 content-body 白底
-     多盖出几像素造成上下竖分隔错位 */
-  .VPNavBar.has-sidebar .title {
+     多盖出几像素造成上下竖分隔错位。
+     必须自己设绝对定位：VitePress 要到 hydration 加上 has-sidebar 类后才把
+     .title 改为 absolute，首帧它会留在文档流里挤占 300px，导致搜索区右移。 */
+  .VPNavBar .container > .title {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--vp-sidebar-width) !important;
+    /* 内边距统一交给内层链接，外层再加一层会让灰底伸出侧边栏右边界 */
+    padding-left: 0 !important;
     background-color: var(--vp-sidebar-bg-color);
   }
-  .VPNavBarTitle.has-sidebar .title {
-    width: calc(100% + var(--dv-gutter));
+  /* 内层链接：与侧边栏同宽，文字左留白由 padding 提供 */
+  .VPNavBar .VPNavBarTitle > .title {
+    width: var(--vp-sidebar-width) !important;
+    max-width: none !important;
+    padding-left: var(--dv-gutter) !important;
     border-bottom: none;
+  }
+  /* VitePress 把 .wrapper 的 32px 左右内边距、.container 的 max-width 也交给
+     has-sidebar 类控制，首帧缺失会整体内缩 32px。这里一并固定住，
+     让首帧与 hydration 后的盒模型完全一致。 */
+  .VPNavBar .wrapper {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .VPNavBar .container {
+    max-width: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  /* 导航栏内容区让出侧边栏宽度 */
+  .VPNavBar .content,
+  .VPNavBar .divider {
+    padding-left: var(--vp-sidebar-width) !important;
+  }
+  .VPNavBar .content {
+    padding-right: 32px !important;
   }
   /* 隐藏 VitePress 自带的分段线，改用整条导航栏的统一底边 */
   .VPNavBar .divider-line {
@@ -168,4 +204,127 @@
   .nav-actions {
     gap: 6px;
   }
+}
+
+/* ---------- 8. 不支持的模板语法提示 ---------- */
+.dv-unsupported {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 2px;
+  padding: 1px 8px;
+  font-size: 0.9em;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px dashed #f59e0b;
+  border-radius: 4px;
+  vertical-align: baseline;
+}
+.dv-unsupported-tag {
+  font-size: 0.82em;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.dv-unsupported code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.95em;
+}
+.dv-unsupported-block {
+  display: block;
+  margin: 12px 0;
+  padding: 8px 12px;
+}
+.dv-unsupported-block pre {
+  margin: 6px 0 0;
+  padding: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.9em;
+}
+.dark .dv-unsupported {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+/* ---------- 9. 固定三栏：两侧目录各 300，正文 640–1080 弹性 ---------- */
+@media (min-width: 960px) {
+  :root {
+    --vp-sidebar-width: 300px;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* 右栏固定 300，正文弹性 640–1080，整体左对齐贴住侧边栏 */
+  .VPDoc.has-aside {
+    padding-right: 0 !important;
+  }
+  .VPDoc.has-aside .container {
+    justify-content: flex-start !important;
+  }
+  .VPDoc.has-aside .content {
+    flex: 1 1 auto;
+    min-width: 640px;
+    max-width: 1144px; /* 1080 正文 + 左右内边距 */
+    padding-left: 32px !important;
+    padding-right: 0 !important;
+  }
+  .VPDoc.has-aside .content-container {
+    width: 100%;
+    max-width: 1080px !important;
+  }
+  .VPDoc.has-aside .aside {
+    flex: 0 0 300px;
+    width: 300px;
+    max-width: 300px;
+  }
+  .VPDoc.has-aside .aside-container,
+  .VPDoc.has-aside .aside-curtain {
+    width: 268px;
+  }
+}
+
+/* 1440+ 取消 VitePress 的居中公式：三栏总宽固定，整体在视口居中 */
+@media (min-width: 1440px) {
+  :root {
+    /* 300 侧栏 + 1080 正文 + 300 目录 */
+    --dv-layout-width: 1680px;
+    --dv-offset: max(0px, calc((100vw - var(--dv-layout-width)) / 2));
+  }
+  .VPSidebar {
+    left: var(--dv-offset) !important;
+    padding-left: 32px !important;
+    width: 300px !important;
+  }
+  .VPNavBar .container > .title {
+    left: var(--dv-offset) !important;
+    width: 300px !important;
+  }
+  .VPNavBar .content {
+    padding-left: calc(var(--dv-offset) + 300px) !important;
+    padding-right: var(--dv-offset) !important;
+  }
+  .VPNavBar .divider {
+    padding-left: calc(var(--dv-offset) + 300px) !important;
+  }
+  /* VPContent 的 has-sidebar 类 SSR 就带，首帧即匹配，不需要脱类 */
+  .VPContent.has-sidebar {
+    padding-left: calc(var(--dv-offset) + 300px) !important;
+    padding-right: var(--dv-offset) !important;
+  }
+}
+
+/* ---------- 10. 站点 logo ---------- */
+.VPNavBarTitle .title span {
+  display: inline-block;
+  font-family: Inter, "SF Pro Display", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-2);
 }

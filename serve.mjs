@@ -12,9 +12,11 @@
  */
 import { createServer } from 'node:http'
 import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadConfig, resolveRuntime } from './src/config.mjs'
 import { ensureBuild, rebuild } from './src/build.mjs'
+import { ensureGuide, GUIDE_FILE } from './src/guide.mjs'
 import { createRequestHandler } from './src/server.mjs'
 import { watchDocs } from './src/watcher.mjs'
 import { BASE } from './src/constants.mjs'
@@ -32,6 +34,18 @@ if (!existsSync(`${ctx.buildRoot}/.vitepress/config.mjs`)) {
 }
 
 console.log(`[docsview] 文档根目录: ${ctx.docsRoot}`)
+
+// 首次运行在 DOCS_ROOT 放一份文档写作指南；已存在则不动
+const guideCreated = await ensureGuide(ctx.docsRoot)
+if (guideCreated) {
+  console.log(`[docsview] 已生成文档写作指南: ${join(ctx.docsRoot, GUIDE_FILE)}`)
+  if (existsSync(join(ctx.distRoot, 'index.html'))) {
+    console.log('[docsview] 检测到新文档，重新构建...')
+    await rebuild(ctx)
+    console.log('[docsview] 构建完成')
+  }
+}
+
 await ensureBuild(ctx)
 
 const server = createServer(createRequestHandler(ctx))
